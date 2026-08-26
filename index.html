@@ -11,45 +11,99 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       height: 100vh;
-      display: flex;
-      flex-direction: column;
       background: #0f172a;
       color: #f8fafc;
       overflow: hidden;
     }
-    header {
+    .page { display: none; height: 100vh; flex-direction: column; }
+    .page.active { display: flex; }
+
+    /* ===== HOME ===== */
+    #home header, #settings header, #editor header {
       height: 56px;
       background: #1e293b;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
+      padding: 0 14px;
       border-bottom: 1px solid #334155;
       flex-shrink: 0;
     }
-    .title { font-size: 16px; font-weight: 700; }
-    .status {
-      font-size: 12px;
-      color: #38bdf8;
-      font-weight: 500;
-      max-width: 180px;
-      text-align: right;
-    }
-    .controls { display: flex; gap: 6px; flex-wrap: wrap; }
-    button {
-      padding: 7px 12px;
+    .title { font-size: 17px; font-weight: 700; }
+    .btn {
+      padding: 8px 14px;
       border: none;
-      border-radius: 6px;
+      border-radius: 8px;
       background: #2563eb;
       color: white;
       font-weight: 600;
-      font-size: 13px;
+      font-size: 14px;
       cursor: pointer;
     }
-    button:active { transform: scale(0.96); }
-    button.recording { background: #ef4444; }
-    button.secondary { background: #475569; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: #475569; }
+    .btn.danger { background: #ef4444; }
+    .btn:active { transform: scale(0.96); }
+
+    #notesList {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .note-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .note-info { flex: 1; min-width: 0; }
+    .note-date { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    .note-preview {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #e2e8f0;
+    }
+    .note-actions { display: flex; gap: 6px; }
+    .empty {
+      text-align: center;
+      color: #64748b;
+      margin-top: 60px;
+      font-size: 15px;
+    }
+
+    /* ===== EDITOR ===== */
+    .toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      align-items: center;
+    }
+    .tool-group { display: flex; gap: 4px; align-items: center; }
+    .tool-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      background: #334155;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tool-btn.active { border-color: #38bdf8; background: #0ea5e9; }
+    .color-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #475569; }
+    .color-btn.active { border-color: #fff; transform: scale(1.15); }
 
     .workspace {
       flex: 1;
@@ -69,13 +123,13 @@
       cursor: crosshair;
     }
     .sidebar {
-      width: 340px;
+      width: 320px;
       background: #0f172a;
       border-left: 1px solid #334155;
       display: flex;
       flex-direction: column;
-      padding: 12px;
-      gap: 10px;
+      padding: 10px;
+      gap: 8px;
       overflow-y: auto;
     }
     .panel {
@@ -83,14 +137,13 @@
       flex-direction: column;
       gap: 4px;
       flex: 1;
-      min-height: 120px;
+      min-height: 100px;
     }
     label {
       font-size: 11px;
       text-transform: uppercase;
       color: #94a3b8;
       font-weight: 700;
-      letter-spacing: 0.4px;
     }
     textarea {
       flex: 1;
@@ -98,7 +151,7 @@
       border: 1px solid #334155;
       color: #f8fafc;
       padding: 10px;
-      border-radius: 6px;
+      border-radius: 8px;
       resize: none;
       font-size: 13px;
       line-height: 1.4;
@@ -107,77 +160,262 @@
     .bottom-bar {
       display: flex;
       gap: 6px;
-      flex-wrap: wrap;
     }
-    .bottom-bar button { flex: 1; min-width: 70px; }
+    .bottom-bar .btn { flex: 1; }
+
+    /* ===== SETTINGS ===== */
+    .settings-content {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .setting-item {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .setting-item h3 { font-size: 15px; margin-bottom: 6px; }
+    .setting-item p { font-size: 13px; color: #94a3b8; }
+
+    .status {
+      font-size: 12px;
+      color: #38bdf8;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="title">MakerMind NoteAI</div>
-    <div id="status" class="status">Starting...</div>
-    <div class="controls">
-      <button id="recBtn">🎙️ Record</button>
-      <button id="clearBtn" class="secondary">Clear Ink</button>
-      <button id="sumBtn">⚡ Summarize</button>
-    </div>
-  </header>
 
-  <div class="workspace">
-    <div class="canvas-pane">
-      <canvas id="inkPad"></canvas>
+  <!-- ========== HOME PAGE ========== -->
+  <div id="home" class="page active">
+    <header>
+      <div class="title">MakerMind NoteAI</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn secondary" onclick="showPage('settings')">⚙️</button>
+        <button class="btn" onclick="createNewNote()">+ New Note</button>
+      </div>
+    </header>
+    <div id="notesList"></div>
+  </div>
+
+  <!-- ========== EDITOR PAGE ========== -->
+  <div id="editor" class="page">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn secondary" onclick="closeNote()" style="padding:6px 12px;">✕</button>
+        <div class="title">Note</div>
+      </div>
+      <div class="status" id="status">Ready</div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn secondary" id="recBtn">🎙️</button>
+        <button class="btn" id="sumBtn">⚡</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tool-group">
+        <button class="tool-btn active" data-tool="pen" onclick="setTool('pen')">✏️</button>
+        <button class="tool-btn" data-tool="highlighter" onclick="setTool('highlighter')">🖍️</button>
+        <button class="tool-btn" data-tool="eraser" onclick="setTool('eraser')">🧽</button>
+      </div>
+      <div class="tool-group">
+        <button class="tool-btn" data-size="2" onclick="setSize(2)">S</button>
+        <button class="tool-btn active" data-size="4" onclick="setSize(4)">M</button>
+        <button class="tool-btn" data-size="7" onclick="setSize(7)">L</button>
+      </div>
+      <div class="tool-group">
+        <button class="color-btn active" style="background:#0f172a" data-color="#0f172a" onclick="setColor('#0f172a')"></button>
+        <button class="color-btn" style="background:#2563eb" data-color="#2563eb" onclick="setColor('#2563eb')"></button>
+        <button class="color-btn" style="background:#dc2626" data-color="#dc2626" onclick="setColor('#dc2626')"></button>
+        <button class="color-btn" style="background:#16a34a" data-color="#16a34a" onclick="setColor('#16a34a')"></button>
+        <button class="color-btn" style="background:#ca8a04" data-color="#ca8a04" onclick="setColor('#ca8a04')"></button>
+      </div>
+      <button class="btn secondary" style="margin-left:auto;padding:6px 10px;" onclick="clearCanvas()">Clear</button>
     </div>
-    <div class="sidebar">
-      <div class="panel">
-        <label>Transcript</label>
-        <textarea id="transcript" placeholder="Meeting transcript will appear here..."></textarea>
+
+    <div class="workspace">
+      <div class="canvas-pane">
+        <canvas id="inkPad"></canvas>
       </div>
-      <div class="panel">
-        <label>AI Summary</label>
-        <textarea id="summary" placeholder="Summary will appear here..."></textarea>
+      <div class="sidebar">
+        <div class="panel">
+          <label>Transcript</label>
+          <textarea id="transcript" placeholder="Record or type notes..."></textarea>
+        </div>
+        <div class="panel">
+          <label>AI Summary</label>
+          <textarea id="summary" placeholder="Summary will appear here..."></textarea>
+        </div>
+        <div class="bottom-bar">
+          <button class="btn secondary" onclick="saveNote()">💾 Save</button>
+          <button class="btn secondary" onclick="exportNote()">Export</button>
+        </div>
       </div>
-      <div class="bottom-bar">
-        <button id="saveBtn" class="secondary">💾 Save</button>
-        <button id="exportBtn" class="secondary">Export</button>
-        <button id="newBtn" class="secondary">New</button>
+    </div>
+  </div>
+
+  <!-- ========== SETTINGS PAGE ========== -->
+  <div id="settings" class="page">
+    <header>
+      <div class="title">Settings</div>
+      <button class="btn secondary" onclick="showPage('home')">← Back</button>
+    </header>
+    <div class="settings-content">
+      <div class="setting-item">
+        <h3>Version</h3>
+        <p>MakerMind NoteAI v0.2.0</p>
+      </div>
+      <div class="setting-item">
+        <h3>Storage</h3>
+        <p>Notes are saved locally on this device.</p>
+        <button class="btn danger" style="margin-top:10px;" onclick="clearAllNotes()">Clear All Notes</button>
+      </div>
+      <div class="setting-item">
+        <h3>About</h3>
+        <p>Offline-first AI note taking with stylus support for Huawei MatePad.</p>
       </div>
     </div>
   </div>
 
   <script type="module">
+    // ========== STATE ==========
+    let currentNoteId = null;
+    let tool = 'pen';
+    let color = '#0f172a';
+    let size = 4;
+    let isDrawing = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+
+    const canvas = document.getElementById('inkPad');
+    const ctx = canvas.getContext('2d');
     const statusEl = document.getElementById('status');
     const transcriptEl = document.getElementById('transcript');
     const summaryEl = document.getElementById('summary');
     const recBtn = document.getElementById('recBtn');
-    const clearBtn = document.getElementById('clearBtn');
     const sumBtn = document.getElementById('sumBtn');
-    const saveBtn = document.getElementById('saveBtn');
-    const exportBtn = document.getElementById('exportBtn');
-    const newBtn = document.getElementById('newBtn');
 
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let isRecording = false;
-    let isOnline = navigator.onLine;
-    let currentNoteId = Date.now().toString();
+    // ========== NAVIGATION ==========
+    window.showPage = function(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      if (pageId === 'home') renderNotesList();
+      if (pageId === 'editor') setTimeout(resizeCanvas, 50);
+    };
 
-    function setStatus(text) {
-      statusEl.textContent = text;
+    // ========== NOTES STORAGE ==========
+    function getAllNotes() {
+      const notes = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('mm_note_')) {
+          try {
+            notes.push(JSON.parse(localStorage.getItem(key)));
+          } catch(e) {}
+        }
+      }
+      return notes.sort((a,b) => new Date(b.date) - new Date(a.date));
     }
 
-    function updateOnlineStatus() {
-      isOnline = navigator.onLine;
-      setStatus(isOnline ? "Online • Ready" : "Offline • Local only");
+    function renderNotesList() {
+      const list = document.getElementById('notesList');
+      const notes = getAllNotes();
+      if (notes.length === 0) {
+        list.innerHTML = `<div class="empty">No notes yet.<br>Tap "+ New Note" to start.</div>`;
+        return;
+      }
+      list.innerHTML = notes.map(n => {
+        const preview = (n.transcript || 'Handwritten note').substring(0, 60);
+        const date = new Date(n.date).toLocaleString();
+        return `
+          <div class="note-card">
+            <div class="note-info" onclick="openNote('${n.id}')">
+              <div class="note-date">${date}</div>
+              <div class="note-preview">${preview}</div>
+            </div>
+            <div class="note-actions">
+              <button class="btn secondary" style="padding:6px 10px;" onclick="openNote('${n.id}')">Open</button>
+              <button class="btn danger" style="padding:6px 10px;" onclick="deleteNote('${n.id}')">Del</button>
+            </div>
+          </div>`;
+      }).join('');
     }
-    window.addEventListener('online', updateOnlineStatus);
-    window.addEventListener('offline', updateOnlineStatus);
-    updateOnlineStatus();
 
-    // Canvas
-    const canvas = document.getElementById('inkPad');
-    const ctx = canvas.getContext('2d');
-    let drawing = false;
+    window.createNewNote = function() {
+      currentNoteId = Date.now().toString();
+      transcriptEl.value = '';
+      summaryEl.value = '';
+      clearCanvas(true);
+      showPage('editor');
+      setStatus('New note');
+    };
 
+    window.openNote = function(id) {
+      const raw = localStorage.getItem('mm_note_' + id);
+      if (!raw) return;
+      const note = JSON.parse(raw);
+      currentNoteId = note.id;
+      transcriptEl.value = note.transcript || '';
+      summaryEl.value = note.summary || '';
+      showPage('editor');
+      setTimeout(() => {
+        if (note.canvas) {
+          const img = new Image();
+          img.onload = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width / (window.devicePixelRatio||1), canvas.height / (window.devicePixelRatio||1));
+          };
+          img.src = note.canvas;
+        }
+      }, 100);
+      setStatus('Opened');
+    };
+
+    window.deleteNote = function(id) {
+      if (!confirm('Delete this note?')) return;
+      localStorage.removeItem('mm_note_' + id);
+      renderNotesList();
+    };
+
+    window.clearAllNotes = function() {
+      if (!confirm('Delete ALL notes? This cannot be undone.')) return;
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('mm_note_')) keys.push(k);
+      }
+      keys.forEach(k => localStorage.removeItem(k));
+      renderNotesList();
+      alert('All notes cleared.');
+    };
+
+    // ========== AUTOSAVE + CLOSE ==========
+    function saveCurrentNote() {
+      if (!currentNoteId) return;
+      const note = {
+        id: currentNoteId,
+        date: new Date().toISOString(),
+        transcript: transcriptEl.value,
+        summary: summaryEl.value,
+        canvas: canvas.toDataURL('image/png')
+      };
+      localStorage.setItem('mm_note_' + currentNoteId, JSON.stringify(note));
+    }
+
+    window.closeNote = function() {
+      saveCurrentNote();
+      showPage('home');
+    };
+
+    window.saveNote = function() {
+      saveCurrentNote();
+      setStatus('Saved ✓');
+      setTimeout(() => setStatus('Ready'), 1500);
+    };
+
+    // ========== CANVAS TOOLS ==========
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
@@ -188,169 +426,130 @@
       canvas.style.height = rect.height + 'px';
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#0f172a';
     }
     window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
 
-    canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch' && e.width > 20) return;
-      drawing = true;
+    window.setTool = function(t) {
+      tool = t;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+    };
+    window.setSize = function(s) {
+      size = s;
+      document.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('active', +b.dataset.size === s));
+    };
+    window.setColor = function(c) {
+      color = c;
+      document.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('active', b.dataset.color === c));
+    };
+    window.clearCanvas = function(silent) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!silent) setStatus('Canvas cleared');
+    };
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' && e.width > 25) return;
+      isDrawing = true;
       ctx.beginPath();
       ctx.moveTo(e.offsetX, e.offsetY);
+      if (tool === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = size * 3;
+      } else if (tool === 'highlighter') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.3;
+        ctx.lineWidth = size * 4;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = size * (e.pressure || 0.5) * 1.8;
+      }
     });
 
-    canvas.addEventListener('pointermove', (e) => {
-      if (!drawing) return;
-      const pressure = e.pressure || 0.5;
-      ctx.lineWidth = Math.max(pressure * 5.5, 1.3);
+    canvas.addEventListener('pointermove', e => {
+      if (!isDrawing) return;
       ctx.lineTo(e.offsetX, e.offsetY);
       ctx.stroke();
     });
 
-    canvas.addEventListener('pointerup', () => drawing = false);
-    canvas.addEventListener('pointerleave', () => drawing = false);
+    canvas.addEventListener('pointerup', () => {
+      isDrawing = false;
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    });
+    canvas.addEventListener('pointerleave', () => isDrawing = false);
 
-    clearBtn.onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Recording
+    // ========== RECORDING ==========
     recBtn.onclick = async () => {
       if (!isRecording) {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           mediaRecorder = new MediaRecorder(stream);
           audioChunks = [];
-          mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
           mediaRecorder.onstop = async () => {
             const blob = new Blob(audioChunks, { type: 'audio/webm' });
-            await transcribeAudio(blob);
+            await transcribe(blob);
           };
           mediaRecorder.start();
           isRecording = true;
-          recBtn.textContent = "⏹️ Stop";
-          recBtn.classList.add('recording');
-          setStatus("Recording...");
+          recBtn.textContent = '⏹️';
+          setStatus('Recording...');
         } catch (err) {
-          setStatus("Microphone permission denied");
-          alert("Please allow microphone access.");
+          alert('Microphone permission needed.');
         }
       } else {
         mediaRecorder.stop();
         isRecording = false;
-        recBtn.textContent = "🎙️ Record";
-        recBtn.classList.remove('recording');
-        setStatus("Processing audio...");
+        recBtn.textContent = '🎙️';
+        setStatus('Processing...');
       }
     };
 
-    async function transcribeAudio(blob) {
-      transcriptEl.value = "Transcribing locally (this may take a moment)...";
+    async function transcribe(blob) {
+      transcriptEl.value = 'Transcribing...';
       try {
         const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
-        const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
-          progress_callback: (p) => {
-            if (p.status === 'progress') setStatus(`Loading model ${Math.round(p.progress)}%`);
-          }
-        });
+        const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en');
         const url = URL.createObjectURL(blob);
         const result = await transcriber(url);
-        transcriptEl.value = result.text || "(No speech detected)";
-        setStatus(isOnline ? "Online • Ready" : "Offline • Local only");
+        transcriptEl.value = result.text || '(No speech detected)';
+        setStatus('Ready');
       } catch (err) {
-        console.error(err);
-        transcriptEl.value = "Local transcription failed.\n\n" +
-          (isOnline ? "You can try again when online or paste text manually." : "Device is offline. Please try again later or type the notes.");
-        setStatus("Transcription error");
+        transcriptEl.value = 'Transcription failed. You can type manually.';
+        setStatus('Error');
       }
     }
 
-    sumBtn.onclick = async () => {
+    sumBtn.onclick = () => {
       const text = transcriptEl.value.trim();
-      if (!text || text.length < 20) {
-        alert("Please record or paste a longer transcript first.");
+      if (text.length < 15) {
+        alert('Please record or type a longer transcript first.');
         return;
       }
-      summaryEl.value = "Generating summary...";
-      setStatus("Summarizing...");
-
-      summaryEl.value = "=== Offline Mode ===\n\n" +
-        "Local LLM summary will be added in the next phase.\n\n" +
-        "For now you can:\n" +
-        "1. Copy the transcript\n" +
-        "2. Paste it into any AI when you have internet\n" +
-        "3. Or wait for the full local model support.\n\n" +
-        "Your notes and transcript are safely saved locally.";
-      setStatus(isOnline ? "Online • Ready" : "Offline • Local only");
+      summaryEl.value = '=== Summary (Phase 1) ===\n\nKey points will be generated here in a later update.\n\nFor now you can copy the transcript and use any AI when online.';
+      setStatus('Summary placeholder');
     };
 
-    function getCanvasData() {
-      return canvas.toDataURL('image/png');
+    // ========== EXPORT ==========
+    window.exportNote = function() {
+      saveCurrentNote();
+      const note = JSON.parse(localStorage.getItem('mm_note_' + currentNoteId));
+      const blob = new Blob([JSON.stringify(note, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `NoteAI-${currentNoteId}.json`;
+      a.click();
+      setStatus('Exported');
+    };
+
+    function setStatus(t) {
+      statusEl.textContent = t;
     }
 
-    saveBtn.onclick = () => {
-      const note = {
-        id: currentNoteId,
-        date: new Date().toISOString(),
-        transcript: transcriptEl.value,
-        summary: summaryEl.value,
-        canvas: getCanvasData()
-      };
-      localStorage.setItem('mm_note_' + currentNoteId, JSON.stringify(note));
-      localStorage.setItem('mm_last_note', currentNoteId);
-      setStatus("Saved locally ✓");
-      setTimeout(updateOnlineStatus, 1500);
-    };
-
-    newBtn.onclick = () => {
-      if (confirm("Start a new note? Current unsaved changes will be lost.")) {
-        currentNoteId = Date.now().toString();
-        transcriptEl.value = "";
-        summaryEl.value = "";
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        setStatus("New note");
-        setTimeout(updateOnlineStatus, 1200);
-      }
-    };
-
-    window.addEventListener('load', () => {
-      const lastId = localStorage.getItem('mm_last_note');
-      if (lastId) {
-        const raw = localStorage.getItem('mm_note_' + lastId);
-        if (raw) {
-          try {
-            const note = JSON.parse(raw);
-            currentNoteId = note.id;
-            transcriptEl.value = note.transcript || "";
-            summaryEl.value = note.summary || "";
-            if (note.canvas) {
-              const img = new Image();
-              img.onload = () => ctx.drawImage(img, 0, 0, canvas.width / (window.devicePixelRatio||1), canvas.height / (window.devicePixelRatio||1));
-              img.src = note.canvas;
-            }
-          } catch (e) {}
-        }
-      }
-    });
-
-    exportBtn.onclick = () => {
-      const data = {
-        id: currentNoteId,
-        date: new Date().toISOString(),
-        transcript: transcriptEl.value,
-        summary: summaryEl.value,
-        canvas: getCanvasData()
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `MakerMind-Note-${currentNoteId}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setStatus("Exported ✓");
-      setTimeout(updateOnlineStatus, 1500);
-    };
-
+    // Init
+    renderNotesList();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
