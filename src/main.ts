@@ -64,6 +64,10 @@ let isDirty = false;
 let isTranscribing = false;
 let isSummarizing = false;
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+let applyPendingUpdate: ((reloadPage?: boolean) => Promise<void>) | null = null;
+let swRegistration: ServiceWorkerRegistration | null = null;
+let updateAvailable = false;
+let lastUpdateCheckAt = 0;
 
 const recorder = new MeetingRecorder();
 let inkEngine: InkEngine | null = null;
@@ -938,8 +942,82 @@ async function refreshAppServiceWorker(): Promise<void> {
   }
 }
 
+function updatePwaUpdateStatusUi(customMessage?: string): void {
+  const versionPill = el('appVersionPill');
+  versionPill.textContent = `v${__APP_VERSION__}`;
+
+  const statusEl = el('appUpdateStatus');
+  const settingsUpdateBtn = el<HTMLButtonElement>('settingsUpdateNowBtn');
+  const banner = el('updateBanner');
+
+  settingsUpdateBtn.hidden = !updateAvailable;
+  if (updateAvailable) {
+    banner.hidden = false;
+    statusEl.textContent = `New version downloaded — tap Update Now (current: v${__APP_VERSION__}).`;
+    return;
+  }
+
+  if (customMessage) {
+    statusEl.textContent = customMessage;
+    return;
+  }
+
+  const checkedText = lastUpdateCheckAt
+    ? `Last checked ${new Date(lastUpdateCheckAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    : 'Auto-checks on launch & resume';
+  statusEl.textContent = `v${__APP_VERSION__} (${__BUILD_TIME__}) · ${checkedText}`;
+}
+
+async function checkForAppUpdate(manual = false): Promise<void> {
+  if (!swRegistration) {
+    if (manual) {
+      showToast('Service worker not active yet — try Refresh Cache.', 'info');
+    }
+    return;
+  }
+  const now = Date.now();
+  // Throttle automatic background checks to once every 2 minutes
+  if (!manual && now - lastUpdateCheckAt < 120_000) return;
+
+  if (manual) {
+    updatePwaUpdateStatusUi('Checking GitHub Pages for updates…');
+  }
+  try {
+    await swRegistration.update();
+    lastUpdateCheckAt = Date.now();
+    // Brief wait so any newly found installing worker triggers onNeedRefresh
+    if (manual) {
+      await new Promise((r) => setTimeout(r, 700));
+      if (!updateAvailable) {
+        updatePwaUpdateStatusUi(`Up to date — v${__APP_VERSION__} (${__BUILD_TIME__})`);
+        showToast(`You're on the latest version (v${__APP_VERSION__})`, 'success');
+      }
+    } else {
+      updatePwaUpdateStatusUi();
+    }
+  } catch {
+    if (manual) {
+      updatePwaUpdateStatusUi('Offline — could not check for updates right now.');
+      showToast('Offline — update check skipped', 'info');
+    }
+  }
+}
+
+async function applyAppUpdateNow(): Promise<void> {
+  if (isDirty) {
+    await flushCurrentNoteSave();
+  }
+  if (applyPendingUpdate) {
+    showToast('Updating to latest version…', 'info');
+    await applyPendingUpdate(true);
+  } else {
+    window.location.reload();
+  }
+}
+
 async function renderSettingsView(): Promise<void> {
   updatePwaInstallUi();
+  updatePwaUpdateStatusUi();
   el<HTMLInputElement>('settingStylusOnly').checked = settings.stylusOnlyMode;
   el<HTMLSelectElement>('settingDefaultTemplate').value = settings.defaultTemplate;
   el<HTMLSelectElement>('settingTheme').value = settings.theme;
@@ -1296,6 +1374,12 @@ function bindEvents(): void {
   el('installAppBtn').addEventListener('click', () => void triggerPwaInstall());
   el('settingsInstallBtn').addEventListener('click', () => void triggerPwaInstall());
   el('refreshSwBtn').addEventListener('click', () => void refreshAppServiceWorker());
+  el('checkUpdateBtn').addEventListener('click', () => void checkForAppUpdate(true));
+  el('settingsUpdateNowBtn').addEventListener('click', () => void applyAppUpdateNow());
+  el('applyUpdateBannerBtn').addEventListener('click', () => void applyAppUpdateNow());
+  el('dismissUpdateBannerBtn').addEventListener('click', () => {
+    el('updateBanner').hidden = true;
+  });
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -1307,6 +1391,10 @@ function bindEvents(): void {
     deferredInstallPrompt = null;
     updatePwaInstallUi();
     showToast('MakerMind NoteAI installed!', 'success');
+  });
+
+  window.addEventListener('online', () => {
+    void checkForAppUpdate(false);
   });
 
   el('exportAllBtn').addEventListener('click', () => void exportAllNotesBackup());
@@ -1345,10 +1433,12 @@ function bindEvents(): void {
     }
   });
 
-  // Flush unsaved work when tab backgrounds or closes
+  // Flush unsaved work when tab backgrounds, and auto-check for updates on resume
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && isDirty) {
       void flushCurrentNoteSave();
+    } else if (document.visibilityState === 'visible') {
+      void checkForAppUpdate(false);
     }
   });
   window.addEventListener('pagehide', () => {
@@ -1364,6 +1454,7 @@ async function init(): Promise<void> {
 
   settings = await getSettings();
   applyTheme();
+  updatePwaUpdateStatusUi();
 
   const migratedCount = await migrateLegacyLocalStorage();
   if (migratedCount > 0) {
@@ -1375,10 +1466,26 @@ async function init(): Promise<void> {
 
   await renderHomeLibrary();
 
-  registerSW({
+  applyPendingUpdate = registerSW({
     immediate: true,
+    onNeedRefresh() {
+      updateAvailable = true;
+      updatePwaUpdateStatusUi();
+    },
     onOfflineReady() {
       showToast('Ready for offline use', 'success');
+    },
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      swRegistration = registration;
+      lastUpdateCheckAt = Date.now();
+      updatePwaUpdateStatusUi();
+      // Check automatically every 30 minutes while open on the tablet
+      window.setInterval(() => {
+        if (navigator.onLine) {
+          void checkForAppUpdate(false);
+        }
+      }, 30 * 60 * 1000);
     },
   });
 }

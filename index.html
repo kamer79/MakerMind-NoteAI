@@ -13,13 +13,21 @@
       content="Offline-first AI note taking with pressure-sensitive stylus support and meeting recording, optimized for Huawei MatePad + M-Pencil."
     />
     <title>MakerMind NoteAI</title>
+    <link rel="shortcut icon" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   </head>
   <body>
-    <!-- Screen-reader live announcer & clean toast host -->
+    <!-- Screen-reader live announcer, toast host & non-intrusive update pill -->
     <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <div id="toastHost" role="region" aria-label="Notifications"></div>
+    <div id="updateBanner" class="update-banner" role="status" aria-live="polite" hidden>
+      <span>New version ready</span>
+      <button type="button" class="btn btn-primary btn-sm" id="applyUpdateBannerBtn">Update</button>
+      <button type="button" class="toast-close" id="dismissUpdateBannerBtn" aria-label="Dismiss update notice">×</button>
+    </div>
 
     <!-- ========== HOME LIBRARY VIEW ========== -->
     <section id="homeView" class="view active" aria-label="Notes library">
@@ -358,7 +366,7 @@
           <h1 class="page-heading">Settings</h1>
         </div>
         <div class="topbar-right">
-          <span class="version-pill">v0.3.0</span>
+          <span class="version-pill" id="appVersionPill">v0.3.1</span>
         </div>
       </header>
 
@@ -501,6 +509,16 @@
           <!-- Group 4: App & Storage -->
           <section class="settings-card">
             <h2>App &amp; Storage</h2>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="field-label">Automatic Updates</span>
+                <span class="field-hint" id="appUpdateStatus">Checks automatically on launch and resume.</span>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-primary btn-sm" id="settingsUpdateNowBtn" hidden>Update Now</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="checkUpdateBtn">Check Now</button>
+              </div>
+            </div>
             <div class="setting-row">
               <div class="setting-copy">
                 <span class="field-label">Install on Tablet</span>
