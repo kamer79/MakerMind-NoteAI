@@ -13,15 +13,18 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'],
+      manifestFilename: 'manifest.json',
       manifest: {
+        id: './',
         name: 'MakerMind NoteAI',
         short_name: 'NoteAI',
         description: 'Offline-first AI note taking with pressure-sensitive stylus support and meeting recording',
-        theme_color: '#16191d',
-        background_color: '#16191d',
+        theme_color: '#14171c',
+        background_color: '#14171c',
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         orientation: 'any',
+        categories: ['productivity', 'utilities'],
         start_url: './',
         scope: './',
         icons: [
@@ -48,6 +51,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
         runtimeCaching: [
           {
             urlPattern: /\.wasm$/i,

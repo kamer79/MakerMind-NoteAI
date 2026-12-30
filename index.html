@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#14171c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NoteAI" />
     <meta
       name="description"
       content="Offline-first AI note taking with pressure-sensitive stylus support and meeting recording, optimized for Huawei MatePad + M-Pencil."
@@ -27,6 +31,14 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="installAppBtn"
+            hidden
+            aria-label="Install MakerMind NoteAI app"
+            title="Install app on this device"
+          ></button>
           <button
             type="button"
             class="icon-btn"
@@ -486,9 +498,19 @@
             </div>
           </section>
 
-          <!-- Group 4: Storage & Data -->
+          <!-- Group 4: App & Storage -->
           <section class="settings-card">
-            <h2>Storage &amp; Backups</h2>
+            <h2>App &amp; Storage</h2>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="field-label">Install on Tablet</span>
+                <span class="field-hint" id="pwaInstallStatus">Checking install status…</span>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-primary btn-sm" id="settingsInstallBtn" hidden>Install App</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="refreshSwBtn">Refresh Cache</button>
+              </div>
+            </div>
             <div class="stats-strip" id="storageStatsStrip"></div>
             <div class="setting-row">
               <div class="btn-group">

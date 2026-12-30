@@ -44,6 +44,11 @@ type ViewName = 'home' | 'editor' | 'settings';
 type HomeFilter = 'all' | 'audio';
 type SidebarTab = 'notes' | 'summary';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 let settings: AppSettings = { ...DEFAULT_SETTINGS };
 let currentNote: Note | null = null;
 let currentClips: AudioClip[] = [];
@@ -58,6 +63,7 @@ let autosaveTimer: number | null = null;
 let isDirty = false;
 let isTranscribing = false;
 let isSummarizing = false;
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
 
 const recorder = new MeetingRecorder();
 let inkEngine: InkEngine | null = null;
@@ -141,6 +147,7 @@ function updateActiveInkPreview(): void {
 }
 
 function mountStaticIcons(): void {
+  el('installAppBtn').innerHTML = `${icons.download}<span class="hide-narrow">Install</span>`;
   el('importJsonBtn').innerHTML = icons.upload;
   el('openSettingsBtn').innerHTML = icons.settings;
   el('newNoteBtn').innerHTML = `${icons.plus}<span>New Note</span>`;
@@ -867,7 +874,72 @@ function syncAiProviderFieldVisibility(): void {
   el('handwritingVisionRow').hidden = provider === 'offline';
 }
 
+function isStandalonePwa(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+function updatePwaInstallUi(): void {
+  const topBtn = el<HTMLButtonElement>('installAppBtn');
+  const settingsBtn = el<HTMLButtonElement>('settingsInstallBtn');
+  const statusEl = el('pwaInstallStatus');
+
+  if (isStandalonePwa()) {
+    topBtn.hidden = true;
+    settingsBtn.hidden = true;
+    statusEl.textContent = 'Running as installed standalone app.';
+    return;
+  }
+
+  if (deferredInstallPrompt) {
+    topBtn.hidden = false;
+    settingsBtn.hidden = false;
+    statusEl.textContent = 'Ready to install directly to your home screen.';
+  } else {
+    topBtn.hidden = true;
+    settingsBtn.hidden = true;
+    statusEl.textContent =
+      'Use browser menu (⋮ → Install app / Add to Home screen) in a normal (non-private) tab.';
+  }
+}
+
+async function triggerPwaInstall(): Promise<void> {
+  if (!deferredInstallPrompt) return;
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  await promptEvent.prompt();
+  const choice = await promptEvent.userChoice;
+  if (choice.outcome === 'accepted') {
+    showToast('Installing MakerMind NoteAI…', 'success');
+  }
+  updatePwaInstallUi();
+}
+
+async function refreshAppServiceWorker(): Promise<void> {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => !k.includes('whisper') && !k.includes('transformers'))
+          .map((k) => caches.delete(k))
+      );
+    }
+    showToast('App cache refreshed — reloading…', 'info');
+    setTimeout(() => window.location.reload(), 400);
+  } catch {
+    window.location.reload();
+  }
+}
+
 async function renderSettingsView(): Promise<void> {
+  updatePwaInstallUi();
   el<HTMLInputElement>('settingStylusOnly').checked = settings.stylusOnlyMode;
   el<HTMLSelectElement>('settingDefaultTemplate').value = settings.defaultTemplate;
   el<HTMLSelectElement>('settingTheme').value = settings.theme;
@@ -1219,6 +1291,22 @@ function bindEvents(): void {
   });
   el<HTMLInputElement>('settingIncludeHandwriting').addEventListener('change', (e) => {
     void updateSetting('includeHandwritingInAi', (e.target as HTMLInputElement).checked);
+  });
+
+  el('installAppBtn').addEventListener('click', () => void triggerPwaInstall());
+  el('settingsInstallBtn').addEventListener('click', () => void triggerPwaInstall());
+  el('refreshSwBtn').addEventListener('click', () => void refreshAppServiceWorker());
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e as BeforeInstallPromptEvent;
+    updatePwaInstallUi();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updatePwaInstallUi();
+    showToast('MakerMind NoteAI installed!', 'success');
   });
 
   el('exportAllBtn').addEventListener('click', () => void exportAllNotesBackup());
