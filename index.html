@@ -1,558 +1,543 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>MakerMind NoteAI</title>
-  <link rel="manifest" href="manifest.json" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      height: 100vh;
-      background: #0f172a;
-      color: #f8fafc;
-      overflow: hidden;
-    }
-    .page { display: none; height: 100vh; flex-direction: column; }
-    .page.active { display: flex; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#14171c" />
+    <meta
+      name="description"
+      content="Offline-first AI note taking with pressure-sensitive stylus support and meeting recording, optimized for Huawei MatePad + M-Pencil."
+    />
+    <title>MakerMind NoteAI</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  </head>
+  <body>
+    <!-- Screen-reader live announcer & clean toast host -->
+    <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="toastHost" role="region" aria-label="Notifications"></div>
 
-    /* ===== HOME ===== */
-    #home header, #settings header, #editor header {
-      height: 56px;
-      background: #1e293b;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      border-bottom: 1px solid #334155;
-      flex-shrink: 0;
-    }
-    .title { font-size: 17px; font-weight: 700; }
-    .btn {
-      padding: 8px 14px;
-      border: none;
-      border-radius: 8px;
-      background: #2563eb;
-      color: white;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .btn.secondary { background: #475569; }
-    .btn.danger { background: #ef4444; }
-    .btn:active { transform: scale(0.96); }
-
-    #notesList {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-    }
-    .note-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .note-info { flex: 1; min-width: 0; }
-    .note-date { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-    .note-preview {
-      font-size: 14px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #e2e8f0;
-    }
-    .note-actions { display: flex; gap: 6px; }
-    .empty {
-      text-align: center;
-      color: #64748b;
-      margin-top: 60px;
-      font-size: 15px;
-    }
-
-    /* ===== EDITOR ===== */
-    .toolbar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      padding: 8px 10px;
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-      align-items: center;
-    }
-    .tool-group { display: flex; gap: 4px; align-items: center; }
-    .tool-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      border: 2px solid transparent;
-      background: #334155;
-      color: white;
-      font-size: 14px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .tool-btn.active { border-color: #38bdf8; background: #0ea5e9; }
-    .color-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #475569; }
-    .color-btn.active { border-color: #fff; transform: scale(1.15); }
-
-    .workspace {
-      flex: 1;
-      display: flex;
-      overflow: hidden;
-    }
-    .canvas-pane {
-      flex: 1;
-      background: #ffffff;
-      position: relative;
-      touch-action: none;
-    }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      cursor: crosshair;
-    }
-    .sidebar {
-      width: 320px;
-      background: #0f172a;
-      border-left: 1px solid #334155;
-      display: flex;
-      flex-direction: column;
-      padding: 10px;
-      gap: 8px;
-      overflow-y: auto;
-    }
-    .panel {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      flex: 1;
-      min-height: 100px;
-    }
-    label {
-      font-size: 11px;
-      text-transform: uppercase;
-      color: #94a3b8;
-      font-weight: 700;
-    }
-    textarea {
-      flex: 1;
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      padding: 10px;
-      border-radius: 8px;
-      resize: none;
-      font-size: 13px;
-      line-height: 1.4;
-      font-family: inherit;
-    }
-    .bottom-bar {
-      display: flex;
-      gap: 6px;
-    }
-    .bottom-bar .btn { flex: 1; }
-
-    /* ===== SETTINGS ===== */
-    .settings-content {
-      padding: 20px;
-      overflow-y: auto;
-      flex: 1;
-    }
-    .setting-item {
-      background: #1e293b;
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .setting-item h3 { font-size: 15px; margin-bottom: 6px; }
-    .setting-item p { font-size: 13px; color: #94a3b8; }
-
-    .status {
-      font-size: 12px;
-      color: #38bdf8;
-      font-weight: 500;
-    }
-  </style>
-</head>
-<body>
-
-  <!-- ========== HOME PAGE ========== -->
-  <div id="home" class="page active">
-    <header>
-      <div class="title">MakerMind NoteAI</div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn secondary" onclick="showPage('settings')">⚙️</button>
-        <button class="btn" onclick="createNewNote()">+ New Note</button>
-      </div>
-    </header>
-    <div id="notesList"></div>
-  </div>
-
-  <!-- ========== EDITOR PAGE ========== -->
-  <div id="editor" class="page">
-    <header>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <button class="btn secondary" onclick="closeNote()" style="padding:6px 12px;">✕</button>
-        <div class="title">Note</div>
-      </div>
-      <div class="status" id="status">Ready</div>
-      <div style="display:flex;gap:6px;">
-        <button class="btn secondary" id="recBtn">🎙️</button>
-        <button class="btn" id="sumBtn">⚡</button>
-      </div>
-    </header>
-
-    <div class="toolbar">
-      <div class="tool-group">
-        <button class="tool-btn active" data-tool="pen" onclick="setTool('pen')">✏️</button>
-        <button class="tool-btn" data-tool="highlighter" onclick="setTool('highlighter')">🖍️</button>
-        <button class="tool-btn" data-tool="eraser" onclick="setTool('eraser')">🧽</button>
-      </div>
-      <div class="tool-group">
-        <button class="tool-btn" data-size="2" onclick="setSize(2)">S</button>
-        <button class="tool-btn active" data-size="4" onclick="setSize(4)">M</button>
-        <button class="tool-btn" data-size="7" onclick="setSize(7)">L</button>
-      </div>
-      <div class="tool-group">
-        <button class="color-btn active" style="background:#0f172a" data-color="#0f172a" onclick="setColor('#0f172a')"></button>
-        <button class="color-btn" style="background:#2563eb" data-color="#2563eb" onclick="setColor('#2563eb')"></button>
-        <button class="color-btn" style="background:#dc2626" data-color="#dc2626" onclick="setColor('#dc2626')"></button>
-        <button class="color-btn" style="background:#16a34a" data-color="#16a34a" onclick="setColor('#16a34a')"></button>
-        <button class="color-btn" style="background:#ca8a04" data-color="#ca8a04" onclick="setColor('#ca8a04')"></button>
-      </div>
-      <button class="btn secondary" style="margin-left:auto;padding:6px 10px;" onclick="clearCanvas()">Clear</button>
-    </div>
-
-    <div class="workspace">
-      <div class="canvas-pane">
-        <canvas id="inkPad"></canvas>
-      </div>
-      <div class="sidebar">
-        <div class="panel">
-          <label>Transcript</label>
-          <textarea id="transcript" placeholder="Record or type notes..."></textarea>
+    <!-- ========== HOME LIBRARY VIEW ========== -->
+    <section id="homeView" class="view active" aria-label="Notes library">
+      <header class="topbar topbar-home">
+        <div class="topbar-left">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">M</div>
+            <h1 class="brand-name">MakerMind <span class="brand-accent">NoteAI</span></h1>
+          </div>
         </div>
-        <div class="panel">
-          <label>AI Summary</label>
-          <textarea id="summary" placeholder="Summary will appear here..."></textarea>
+        <div class="topbar-right">
+          <button
+            type="button"
+            class="icon-btn"
+            id="importJsonBtn"
+            aria-label="Import notes from JSON"
+            title="Import backup (.json)"
+          ></button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="themeToggleBtn"
+            aria-label="Toggle light or dark theme"
+            title="Toggle theme"
+          ></button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="openSettingsBtn"
+            aria-label="Open settings"
+            title="Settings"
+          ></button>
+          <button type="button" class="btn btn-primary" id="newNoteBtn"></button>
         </div>
-        <div class="bottom-bar">
-          <button class="btn secondary" onclick="saveNote()">💾 Save</button>
-          <button class="btn secondary" onclick="exportNote()">Export</button>
-        </div>
-      </div>
-    </div>
-  </div>
+      </header>
 
-  <!-- ========== SETTINGS PAGE ========== -->
-  <div id="settings" class="page">
-    <header>
-      <div class="title">Settings</div>
-      <button class="btn secondary" onclick="showPage('home')">← Back</button>
-    </header>
-    <div class="settings-content">
-      <div class="setting-item">
-        <h3>Version</h3>
-        <p>MakerMind NoteAI v0.2.0</p>
-      </div>
-      <div class="setting-item">
-        <h3>Storage</h3>
-        <p>Notes are saved locally on this device.</p>
-        <button class="btn danger" style="margin-top:10px;" onclick="clearAllNotes()">Clear All Notes</button>
-      </div>
-      <div class="setting-item">
-        <h3>About</h3>
-        <p>Offline-first AI note taking with stylus support for Huawei MatePad.</p>
-      </div>
-    </div>
-  </div>
-
-  <script type="module">
-    // ========== STATE ==========
-    let currentNoteId = null;
-    let tool = 'pen';
-    let color = '#0f172a';
-    let size = 4;
-    let isDrawing = false;
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let isRecording = false;
-
-    const canvas = document.getElementById('inkPad');
-    const ctx = canvas.getContext('2d');
-    const statusEl = document.getElementById('status');
-    const transcriptEl = document.getElementById('transcript');
-    const summaryEl = document.getElementById('summary');
-    const recBtn = document.getElementById('recBtn');
-    const sumBtn = document.getElementById('sumBtn');
-
-    // ========== NAVIGATION ==========
-    window.showPage = function(pageId) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.getElementById(pageId).classList.add('active');
-      if (pageId === 'home') renderNotesList();
-      if (pageId === 'editor') setTimeout(resizeCanvas, 50);
-    };
-
-    // ========== NOTES STORAGE ==========
-    function getAllNotes() {
-      const notes = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('mm_note_')) {
-          try {
-            notes.push(JSON.parse(localStorage.getItem(key)));
-          } catch(e) {}
-        }
-      }
-      return notes.sort((a,b) => new Date(b.date) - new Date(a.date));
-    }
-
-    function renderNotesList() {
-      const list = document.getElementById('notesList');
-      const notes = getAllNotes();
-      if (notes.length === 0) {
-        list.innerHTML = `<div class="empty">No notes yet.<br>Tap "+ New Note" to start.</div>`;
-        return;
-      }
-      list.innerHTML = notes.map(n => {
-        const preview = (n.transcript || 'Handwritten note').substring(0, 60);
-        const date = new Date(n.date).toLocaleString();
-        return `
-          <div class="note-card">
-            <div class="note-info" onclick="openNote('${n.id}')">
-              <div class="note-date">${date}</div>
-              <div class="note-preview">${preview}</div>
+      <main class="home-body">
+        <div class="home-bar">
+          <div class="search-box">
+            <span id="searchIconSlot"></span>
+            <input
+              type="search"
+              id="noteSearchInput"
+              class="search-input"
+              placeholder="Search notes…"
+              aria-label="Search notes"
+            />
+          </div>
+          <div class="home-bar-right">
+            <div class="segmented" role="tablist" aria-label="Filter notes">
+              <button type="button" class="seg-btn active" data-filter="all" role="tab" aria-selected="true">All</button>
+              <button type="button" class="seg-btn" data-filter="audio" role="tab" aria-selected="false">Audio</button>
             </div>
-            <div class="note-actions">
-              <button class="btn secondary" style="padding:6px 10px;" onclick="openNote('${n.id}')">Open</button>
-              <button class="btn danger" style="padding:6px 10px;" onclick="deleteNote('${n.id}')">Del</button>
+            <span class="library-count" id="libraryCountLabel"></span>
+          </div>
+        </div>
+        <div id="notesGrid" class="notes-grid"></div>
+      </main>
+      <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+    </section>
+
+    <!-- ========== EDITOR STUDIO VIEW ========== -->
+    <section id="editorView" class="view" aria-label="Note editor">
+      <!-- Single calm, compact top bar -->
+      <header class="topbar topbar-editor">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="icon-btn"
+            id="backToHomeBtn"
+            aria-label="Save and return to library"
+            title="Back to library"
+          ></button>
+          <input
+            type="text"
+            id="noteTitleInput"
+            class="note-title-input"
+            maxlength="120"
+            aria-label="Note title"
+            placeholder="Untitled Note"
+          />
+          <span class="save-dot-indicator" id="saveStatePill" title="Saved" aria-live="polite">
+            <span class="save-dot"></span>
+            <span class="sr-only" id="saveStateLabel">Saved</span>
+          </span>
+        </div>
+
+        <div class="topbar-center">
+          <div class="page-pill" role="group" aria-label="Pages">
+            <button type="button" class="pill-icon-btn" id="prevPageBtn" aria-label="Previous page" title="Previous page"></button>
+            <span class="page-counter" id="pageCounterLabel">1 / 1</span>
+            <button type="button" class="pill-icon-btn" id="nextPageBtn" aria-label="Next page" title="Next page"></button>
+            <span class="pill-sep" aria-hidden="true"></span>
+            <button type="button" class="pill-icon-btn" id="addPageBtn" aria-label="Add page" title="Add page"></button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button
+            type="button"
+            class="btn btn-rec"
+            id="recordBtn"
+            aria-label="Start or stop meeting audio recording"
+            title="Record meeting audio"
+          ></button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="toggleSidebarBtn"
+            aria-label="Toggle notes and AI panel"
+            aria-expanded="false"
+            title="Transcript & AI panel"
+          ></button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="moreMenuBtn"
+            popovertarget="editorMorePopover"
+            aria-label="Page and note options"
+            title="More options"
+          ></button>
+        </div>
+      </header>
+
+      <!-- Clean overflow popover (Paper template, Export, Clear Page) -->
+      <div id="editorMorePopover" class="floating-popover menu-popover" popover="auto" role="menu" aria-label="Note options">
+        <div class="popover-section">
+          <span class="popover-label">Paper Style</span>
+          <div class="template-grid" role="radiogroup" aria-label="Paper template">
+            <button type="button" class="template-chip" data-template="ruled">Ruled</button>
+            <button type="button" class="template-chip" data-template="grid">Grid</button>
+            <button type="button" class="template-chip" data-template="dot">Dot</button>
+            <button type="button" class="template-chip" data-template="blank">Blank</button>
+          </div>
+        </div>
+        <div class="popover-divider"></div>
+        <button type="button" class="menu-item" id="menuExportBtn" role="menuitem"></button>
+        <button type="button" class="menu-item menu-item-danger" id="clearPageBtn" role="menuitem"></button>
+      </div>
+
+      <!-- Full-bleed paper workspace -->
+      <div class="editor-workspace">
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="inkCanvas" aria-label="Handwriting notebook canvas"></canvas>
+
+          <!-- Minimal Floating Stylus Dock (centered bottom) -->
+          <div class="floating-dock" role="toolbar" aria-label="Stylus tools">
+            <button type="button" class="dock-btn active" data-tool="pen" id="toolPenBtn" aria-label="Pen" title="Pen"></button>
+            <button type="button" class="dock-btn" data-tool="highlighter" id="toolHighlighterBtn" aria-label="Highlighter" title="Highlighter"></button>
+            <button type="button" class="dock-btn" data-tool="eraser" id="toolEraserBtn" aria-label="Eraser" title="Eraser"></button>
+
+            <span class="dock-sep" aria-hidden="true"></span>
+
+            <!-- 3 instant-tap favorite ink colors -->
+            <button type="button" class="dock-swatch active" data-color="#1A1F2E" style="--swatch:#1A1F2E" aria-label="Ink black" title="Ink Black"></button>
+            <button type="button" class="dock-swatch" data-color="#1D4ED8" style="--swatch:#1D4ED8" aria-label="Cobalt blue" title="Cobalt Blue"></button>
+            <button type="button" class="dock-swatch" data-color="#DC2626" style="--swatch:#DC2626" aria-label="Crimson red" title="Crimson Red"></button>
+
+            <!-- Stroke size & full color palette popover trigger -->
+            <button
+              type="button"
+              class="dock-btn dock-ink-picker"
+              id="inkOptionsBtn"
+              popovertarget="inkOptionsPopover"
+              aria-label="Stroke size and more colors"
+              title="Size & more colors"
+            >
+              <span class="active-size-preview" id="activeSizePreview"></span>
+            </button>
+
+            <span class="dock-sep" aria-hidden="true"></span>
+
+            <button type="button" class="dock-btn" id="undoBtn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
+            <button type="button" class="dock-btn" id="redoBtn" aria-label="Redo" title="Redo (Ctrl+Y)" disabled></button>
+
+            <span class="dock-sep" aria-hidden="true"></span>
+
+            <button
+              type="button"
+              class="dock-btn"
+              id="stylusOnlyBtn"
+              aria-pressed="false"
+              aria-label="M-Pencil stylus-only mode"
+              title="Stylus-only mode (M-Pencil writes, finger pans)"
+            ></button>
+          </div>
+
+          <!-- Stroke Size & Extended Colors Popover -->
+          <div id="inkOptionsPopover" class="floating-popover ink-popover" popover="auto" aria-label="Ink size and colors">
+            <div class="popover-section">
+              <span class="popover-label">Stroke Weight</span>
+              <div class="size-row" role="group" aria-label="Stroke size">
+                <button type="button" class="size-chip" data-size="2" aria-label="Fine stroke">
+                  <span class="size-dot" style="width:4px;height:4px"></span>
+                  <span>Fine</span>
+                </button>
+                <button type="button" class="size-chip active" data-size="4" aria-label="Medium stroke">
+                  <span class="size-dot" style="width:7px;height:7px"></span>
+                  <span>Med</span>
+                </button>
+                <button type="button" class="size-chip" data-size="7" aria-label="Bold stroke">
+                  <span class="size-dot" style="width:10px;height:10px"></span>
+                  <span>Bold</span>
+                </button>
+                <button type="button" class="size-chip" data-size="11" aria-label="Broad stroke">
+                  <span class="size-dot" style="width:14px;height:14px"></span>
+                  <span>Broad</span>
+                </button>
+              </div>
             </div>
-          </div>`;
-      }).join('');
-    }
+            <div class="popover-divider"></div>
+            <div class="popover-section">
+              <span class="popover-label">Ink Palette</span>
+              <div class="palette-row" role="group" aria-label="All ink colors">
+                <button type="button" class="dock-swatch active" data-color="#1A1F2E" style="--swatch:#1A1F2E" aria-label="Ink black"></button>
+                <button type="button" class="dock-swatch" data-color="#1D4ED8" style="--swatch:#1D4ED8" aria-label="Cobalt blue"></button>
+                <button type="button" class="dock-swatch" data-color="#DC2626" style="--swatch:#DC2626" aria-label="Crimson red"></button>
+                <button type="button" class="dock-swatch" data-color="#15803D" style="--swatch:#15803D" aria-label="Forest green"></button>
+                <button type="button" class="dock-swatch" data-color="#D97706" style="--swatch:#D97706" aria-label="Amber gold"></button>
+                <button type="button" class="dock-swatch" data-color="#64748B" style="--swatch:#64748B" aria-label="Slate gray"></button>
+              </div>
+            </div>
+          </div>
 
-    window.createNewNote = function() {
-      currentNoteId = Date.now().toString();
-      transcriptEl.value = '';
-      summaryEl.value = '';
-      clearCanvas(true);
-      showPage('editor');
-      setStatus('New note');
-    };
+          <!-- Whisper-quiet Zoom Chip (bottom-left) -->
+          <div class="canvas-hud" aria-label="Canvas zoom controls">
+            <button type="button" id="zoomOutBtn" aria-label="Zoom out" title="Zoom out"></button>
+            <button type="button" id="zoomResetBtn" class="zoom-label" aria-label="Reset zoom" title="Fit page">100%</button>
+            <button type="button" id="zoomInBtn" aria-label="Zoom in" title="Zoom in"></button>
+          </div>
+        </div>
 
-    window.openNote = function(id) {
-      const raw = localStorage.getItem('mm_note_' + id);
-      if (!raw) return;
-      const note = JSON.parse(raw);
-      currentNoteId = note.id;
-      transcriptEl.value = note.transcript || '';
-      summaryEl.value = note.summary || '';
-      showPage('editor');
-      setTimeout(() => {
-        if (note.canvas) {
-          const img = new Image();
-          img.onload = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width / (window.devicePixelRatio||1), canvas.height / (window.devicePixelRatio||1));
-          };
-          img.src = note.canvas;
-        }
-      }, 100);
-      setStatus('Opened');
-    };
+        <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-    window.deleteNote = function(id) {
-      if (!confirm('Delete this note?')) return;
-      localStorage.removeItem('mm_note_' + id);
-      renderNotesList();
-    };
+        <!-- Clean Tabbed AI & Transcript Side Panel -->
+        <aside id="editorSidebar" class="editor-sidebar collapsed" aria-label="Transcript, audio, and AI summary">
+          <div class="sidebar-header">
+            <div class="segmented segmented-full" role="tablist" aria-label="Side panel sections">
+              <button
+                type="button"
+                class="seg-btn active"
+                id="tabNotesBtn"
+                data-tab="notes"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panelNotes"
+              >
+                Notes &amp; Audio
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                id="tabSummaryBtn"
+                data-tab="summary"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panelSummary"
+              >
+                AI Summary
+              </button>
+            </div>
+            <button
+              type="button"
+              class="icon-btn icon-btn-sm"
+              id="closeSidebarBtn"
+              aria-label="Close side panel"
+              title="Close panel"
+            ></button>
+          </div>
 
-    window.clearAllNotes = function() {
-      if (!confirm('Delete ALL notes? This cannot be undone.')) return;
-      const keys = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('mm_note_')) keys.push(k);
-      }
-      keys.forEach(k => localStorage.removeItem(k));
-      renderNotesList();
-      alert('All notes cleared.');
-    };
+          <!-- Tab 1: Audio + Transcript -->
+          <div id="panelNotes" class="sidebar-tab-panel active" role="tabpanel" aria-labelledby="tabNotesBtn">
+            <div id="whisperProgressBox" class="progress-box" hidden>
+              <span id="whisperProgressLabel">Loading Whisper model…</span>
+              <div class="progress-track">
+                <div class="progress-fill" id="whisperProgressFill"></div>
+              </div>
+            </div>
 
-    // ========== AUTOSAVE + CLOSE ==========
-    function saveCurrentNote() {
-      if (!currentNoteId) return;
-      const note = {
-        id: currentNoteId,
-        date: new Date().toISOString(),
-        transcript: transcriptEl.value,
-        summary: summaryEl.value,
-        canvas: canvas.toDataURL('image/png')
-      };
-      localStorage.setItem('mm_note_' + currentNoteId, JSON.stringify(note));
-    }
+            <div id="recordingsSection" class="clips-section" hidden>
+              <div class="section-row">
+                <span class="section-label">Recordings</span>
+                <span class="section-hint" id="clipsCountHint">0 clips</span>
+              </div>
+              <div id="audioClipsList" class="clips-list"></div>
+            </div>
 
-    window.closeNote = function() {
-      saveCurrentNote();
-      showPage('home');
-    };
+            <div class="text-fill-area">
+              <div class="section-row">
+                <label class="section-label" for="transcriptInput">Transcript &amp; Notes</label>
+                <button type="button" class="text-action-btn" id="copyTranscriptBtn" aria-label="Copy transcript"></button>
+              </div>
+              <textarea
+                id="transcriptInput"
+                class="clean-textarea"
+                placeholder="Record a meeting to transcribe locally, or type notes here…"
+              ></textarea>
+            </div>
+          </div>
 
-    window.saveNote = function() {
-      saveCurrentNote();
-      setStatus('Saved ✓');
-      setTimeout(() => setStatus('Ready'), 1500);
-    };
+          <!-- Tab 2: AI Summary -->
+          <div id="panelSummary" class="sidebar-tab-panel" role="tabpanel" aria-labelledby="tabSummaryBtn" hidden>
+            <div class="summary-cta-bar">
+              <button type="button" class="btn btn-primary btn-block" id="summarizeBtn"></button>
+              <div class="summary-meta-row">
+                <span class="provider-chip" id="aiProviderBadge">Offline</span>
+                <button type="button" class="text-action-btn" id="copySummaryBtn" aria-label="Copy summary"></button>
+              </div>
+            </div>
+            <div class="text-fill-area">
+              <label class="sr-only" for="summaryInput">AI Summary</label>
+              <textarea
+                id="summaryInput"
+                class="clean-textarea"
+                placeholder="Tap Generate Summary to extract key takeaways and action items from your meeting and notes…"
+              ></textarea>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
 
-    // ========== CANVAS TOOLS ==========
-    function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
-      canvas.style.width = rect.width + 'px';
-      canvas.style.height = rect.height + 'px';
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-    }
-    window.addEventListener('resize', resizeCanvas);
+    <!-- ========== SETTINGS VIEW ========== -->
+    <section id="settingsView" class="view" aria-label="Settings">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn" id="settingsBackBtn" aria-label="Back to notes library"></button>
+          <h1 class="page-heading">Settings</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="version-pill">v0.3.0</span>
+        </div>
+      </header>
 
-    window.setTool = function(t) {
-      tool = t;
-      document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
-    };
-    window.setSize = function(s) {
-      size = s;
-      document.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('active', +b.dataset.size === s));
-    };
-    window.setColor = function(c) {
-      color = c;
-      document.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('active', b.dataset.color === c));
-    };
-    window.clearCanvas = function(silent) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!silent) setStatus('Canvas cleared');
-    };
+      <main class="settings-body">
+        <div class="settings-container">
+          <!-- Group 1: Writing & Display -->
+          <section class="settings-card">
+            <h2>Writing &amp; Display</h2>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="field-label">M-Pencil Stylus-Only Mode</span>
+                <span class="field-hint">Stylus writes; finger scrolls and pans.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="settingStylusOnly" />
+                <span class="sr-only">Enable stylus-only mode</span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <label class="field-label" for="settingDefaultTemplate">Default Paper</label>
+              <select id="settingDefaultTemplate" class="field-select">
+                <option value="ruled">Ruled</option>
+                <option value="grid">Grid</option>
+                <option value="dot">Dot Grid</option>
+                <option value="blank">Blank</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label class="field-label" for="settingTheme">Appearance</label>
+              <select id="settingTheme" class="field-select">
+                <option value="dark">Dark Studio</option>
+                <option value="light">Light Desk</option>
+              </select>
+            </div>
+          </section>
 
-    canvas.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'touch' && e.width > 25) return;
-      isDrawing = true;
-      ctx.beginPath();
-      ctx.moveTo(e.offsetX, e.offsetY);
-      if (tool === 'eraser') {
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.lineWidth = size * 3;
-      } else if (tool === 'highlighter') {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.3;
-        ctx.lineWidth = size * 4;
-      } else {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = size * (e.pressure || 0.5) * 1.8;
-      }
-    });
+          <!-- Group 2: Offline Transcription -->
+          <section class="settings-card">
+            <h2>Offline Speech (Whisper)</h2>
+            <div class="setting-row">
+              <label class="field-label" for="settingWhisperModel">Model</label>
+              <select id="settingWhisperModel" class="field-select">
+                <option value="Xenova/whisper-tiny">Tiny — Multilingual (~40 MB)</option>
+                <option value="Xenova/whisper-tiny.en">Tiny — English (~40 MB)</option>
+                <option value="Xenova/whisper-base">Base — Multilingual (~75 MB)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label class="field-label" for="settingWhisperLang">Language</label>
+              <select id="settingWhisperLang" class="field-select">
+                <option value="auto">Auto-detect</option>
+                <option value="en">English</option>
+                <option value="ar">Arabic (العربية)</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="es">Spanish</option>
+                <option value="tr">Turkish</option>
+                <option value="zh">Chinese</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <button type="button" class="btn btn-secondary" id="preloadWhisperBtn"></button>
+              <span class="field-hint" id="preloadWhisperStatus">Pre-cache on Wi-Fi for offline use.</span>
+            </div>
+            <div id="settingsWhisperProgress" class="progress-box" hidden>
+              <div class="progress-track">
+                <div class="progress-fill" id="settingsWhisperFill"></div>
+              </div>
+            </div>
+          </section>
 
-    canvas.addEventListener('pointermove', e => {
-      if (!isDrawing) return;
-      ctx.lineTo(e.offsetX, e.offsetY);
-      ctx.stroke();
-    });
+          <!-- Group 3: AI Summarization -->
+          <section class="settings-card">
+            <h2>AI Summarization</h2>
+            <div class="setting-row">
+              <label class="field-label" for="settingAiProvider">Provider</label>
+              <select id="settingAiProvider" class="field-select">
+                <option value="offline">Built-in Offline (No API)</option>
+                <option value="gemini">Google Gemini (BYOK)</option>
+                <option value="openai">OpenAI-Compatible (BYOK)</option>
+                <option value="ollama">Local Ollama</option>
+              </select>
+            </div>
 
-    canvas.addEventListener('pointerup', () => {
-      isDrawing = false;
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    });
-    canvas.addEventListener('pointerleave', () => isDrawing = false);
+            <div id="geminiFields" class="field-stack" hidden>
+              <label class="field-label" for="settingGeminiKey">Gemini API Key</label>
+              <input
+                type="password"
+                id="settingGeminiKey"
+                class="field-input"
+                placeholder="AIza…"
+                autocomplete="off"
+              />
+              <label class="field-label" for="settingGeminiModel">Model</label>
+              <input
+                type="text"
+                id="settingGeminiModel"
+                class="field-input"
+                placeholder="gemini-helium"
+              />
+            </div>
 
-    // ========== RECORDING ==========
-    recBtn.onclick = async () => {
-      if (!isRecording) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          mediaRecorder = new MediaRecorder(stream);
-          audioChunks = [];
-          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-          mediaRecorder.onstop = async () => {
-            const blob = new Blob(audioChunks, { type: 'audio/webm' });
-            await transcribe(blob);
-          };
-          mediaRecorder.start();
-          isRecording = true;
-          recBtn.textContent = '⏹️';
-          setStatus('Recording...');
-        } catch (err) {
-          alert('Microphone permission needed.');
-        }
-      } else {
-        mediaRecorder.stop();
-        isRecording = false;
-        recBtn.textContent = '🎙️';
-        setStatus('Processing...');
-      }
-    };
+            <div id="openaiFields" class="field-stack" hidden>
+              <label class="field-label" for="settingOpenAiBase">API Base URL</label>
+              <input
+                type="url"
+                id="settingOpenAiBase"
+                class="field-input"
+                placeholder="https://api.openai.com/v1"
+              />
+              <label class="field-label" for="settingOpenAiKey">API Key</label>
+              <input
+                type="password"
+                id="settingOpenAiKey"
+                class="field-input"
+                placeholder="sk-… (optional for Ollama)"
+                autocomplete="off"
+              />
+              <label class="field-label" for="settingOpenAiModel">Model</label>
+              <input
+                type="text"
+                id="settingOpenAiModel"
+                class="field-input"
+                placeholder="gpt-4o-mini or llama3.2"
+              />
+            </div>
 
-    async function transcribe(blob) {
-      transcriptEl.value = 'Transcribing...';
-      try {
-        const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
-        const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en');
-        const url = URL.createObjectURL(blob);
-        const result = await transcriber(url);
-        transcriptEl.value = result.text || '(No speech detected)';
-        setStatus('Ready');
-      } catch (err) {
-        transcriptEl.value = 'Transcription failed. You can type manually.';
-        setStatus('Error');
-      }
-    }
+            <div id="handwritingVisionRow" class="setting-row" hidden>
+              <div class="setting-copy">
+                <span class="field-label">Read Handwritten Page</span>
+                <span class="field-hint">Include current canvas image when summarizing.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="settingIncludeHandwriting" />
+                <span class="sr-only">Include handwritten page in AI summary</span>
+              </label>
+            </div>
+          </section>
 
-    sumBtn.onclick = () => {
-      const text = transcriptEl.value.trim();
-      if (text.length < 15) {
-        alert('Please record or type a longer transcript first.');
-        return;
-      }
-      summaryEl.value = '=== Summary (Phase 1) ===\n\nKey points will be generated here in a later update.\n\nFor now you can copy the transcript and use any AI when online.';
-      setStatus('Summary placeholder');
-    };
+          <!-- Group 4: Storage & Data -->
+          <section class="settings-card">
+            <h2>Storage &amp; Backups</h2>
+            <div class="stats-strip" id="storageStatsStrip"></div>
+            <div class="setting-row">
+              <div class="btn-group">
+                <button type="button" class="btn btn-secondary" id="exportAllBtn"></button>
+                <button type="button" class="btn btn-secondary" id="settingsImportBtn"></button>
+              </div>
+              <button type="button" class="btn btn-ghost-danger" id="clearAllDataBtn">Clear All</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </section>
 
-    // ========== EXPORT ==========
-    window.exportNote = function() {
-      saveCurrentNote();
-      const note = JSON.parse(localStorage.getItem('mm_note_' + currentNoteId));
-      const blob = new Blob([JSON.stringify(note, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `NoteAI-${currentNoteId}.json`;
-      a.click();
-      setStatus('Exported');
-    };
+    <!-- ========== CONFIRMATION DIALOG ========== -->
+    <dialog id="confirmDialog" class="modal-dialog" closedby="any" aria-labelledby="confirmDialogTitle">
+      <form method="dialog" class="modal-inner">
+        <h3 id="confirmDialogTitle">Confirm Action</h3>
+        <p id="confirmDialogMessage"></p>
+        <div class="modal-actions">
+          <button type="submit" value="cancel" class="btn btn-secondary" id="confirmDialogCancel">Cancel</button>
+          <button type="submit" value="confirm" class="btn btn-danger" id="confirmDialogAccept">Confirm</button>
+        </div>
+      </form>
+    </dialog>
 
-    function setStatus(t) {
-      statusEl.textContent = t;
-    }
+    <!-- ========== EXPORT NOTE DIALOG ========== -->
+    <dialog id="exportDialog" class="modal-dialog" closedby="any" aria-labelledby="exportDialogTitle">
+      <div class="modal-inner">
+        <h3 id="exportDialogTitle">Export Note</h3>
+        <div class="export-options">
+          <button type="button" class="export-option-btn" id="exportJsonOption">
+            <strong>Backup (.json)</strong>
+            <span>Full vector strokes, pages &amp; transcript</span>
+          </button>
+          <button type="button" class="export-option-btn" id="exportMdOption">
+            <strong>Markdown (.md)</strong>
+            <span>Summary &amp; transcript for Notion or Obsidian</span>
+          </button>
+          <button type="button" class="export-option-btn" id="exportPngOption">
+            <strong>Page Image (.png)</strong>
+            <span>High-resolution render of current page</span>
+          </button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="exportDialogClose">Close</button>
+        </div>
+      </div>
+    </dialog>
 
-    // Init
-    renderNotesList();
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-  </script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
