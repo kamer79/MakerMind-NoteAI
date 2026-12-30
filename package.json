@@ -1,6 +1,6 @@
 {
   "name": "makermind-noteai",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "Offline-first AI note taking with pressure-sensitive stylus support and meeting recording, optimized for Huawei MatePad + M-Pencil.",
